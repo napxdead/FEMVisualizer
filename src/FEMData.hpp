@@ -41,10 +41,24 @@ public:
    std::vector<FEMNode> nodes;
    std::vector<FEMTriangle> triangles;
    std::vector<TimeLayer> layers;
+   double globalUMin = 0.0, globalUMax = 1.0;
 
-   bool load(const std::string &nodesPath,
-      const std::string &triPath,
-      const std::string &solPath)
+   void computeGlobalRange()
+   {
+      globalUMin = std::numeric_limits<double>::max();
+      globalUMax = std::numeric_limits<double>::lowest();
+      for (const auto &layer : layers)
+      {
+         for (double val : layer.q)
+         {
+            globalUMin = std::min(globalUMin, val);
+            globalUMax = std::max(globalUMax, val);
+         }
+      }
+      if (globalUMax - globalUMin < 1e-12) globalUMax = globalUMin + 1.0;
+   }
+
+   bool load(const std::string &nodesPath, const std::string &triPath, const std::string &solPath)
    {
       std::ifstream fn(nodesPath);
       if (!fn) return false;
@@ -73,7 +87,20 @@ public:
          layers[k].q.resize(qSize);
          for (int i = 0; i < qSize; ++i) fs >> layers[k].q[i];
       }
+      computeGlobalRange();
       return !layers.empty();
+
+      globalUMin = std::numeric_limits<double>::max();
+      globalUMax = std::numeric_limits<double>::lowest();
+      for (const auto &layer : layers)
+      {
+         for (double val : layer.q)
+         {
+            globalUMin = std::min(globalUMin, val);
+            globalUMax = std::max(globalUMax, val);
+         }
+      }
+      if (globalUMax - globalUMin < 1e-12) globalUMax = globalUMin + 1.0;
    }
 
    // Демо-данные из теста твоей курсовой (u = r^2 + z^2 + t, 2 треугольника),
@@ -98,6 +125,7 @@ public:
             layer.q.push_back(nd.r * nd.r + nd.z * nd.z + t);
          layers.push_back(layer);
       }
+      computeGlobalRange();
    }
 
    // Вычисление u(r, z) на заданном временном слое через квадратичный базис МКЭ

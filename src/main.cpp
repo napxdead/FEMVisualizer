@@ -171,7 +171,7 @@ int main()
    double lastTime = glfwGetTime();
 
    QuadGridData gridData = model.buildQuadGrid(gridRes, gridRes, currentLayer);
-   mesh.update(gridData, heightScale);
+   mesh.update(gridData, heightScale, float(model.globalUMin));
    bool dirty = false;
 
    glEnable(GL_DEPTH_TEST);
@@ -198,7 +198,7 @@ int main()
       if (dirty)
       {
          gridData = model.buildQuadGrid(gridRes, gridRes, currentLayer);
-         mesh.update(gridData, heightScale);
+         mesh.update(gridData, heightScale, float(model.globalUMin));
          dirty = false;
       }
 
@@ -220,8 +220,8 @@ int main()
 
       glUseProgram(shader);
       glUniformMatrix4fv(glGetUniformLocation(shader, "uMVP"), 1, GL_FALSE, &mvp[0][0]);
-      glUniform1f(glGetUniformLocation(shader, "uMin"), float(gridData.uMin));
-      glUniform1f(glGetUniformLocation(shader, "uMax"), float(gridData.uMax));
+      glUniform1f(glGetUniformLocation(shader, "uMin"), float(model.globalUMin));
+      glUniform1f(glGetUniformLocation(shader, "uMax"), float(model.globalUMax));
       glUniform1i(glGetUniformLocation(shader, "uUseLighting"), useLighting ? 1 : 0);
 
       if (showFill)

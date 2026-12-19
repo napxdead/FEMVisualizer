@@ -1,4 +1,4 @@
-#pragma once
+   #pragma once
 #include <glad/glad.h>
 #include <glm/glm.hpp>
 #include <vector>
@@ -26,19 +26,18 @@ public:
       glGenBuffers(1, &lineEbo);
    }
 
-   void update(const QuadGridData &grid, float heightScale, bool normalizeCenter = true)
+   void update(const QuadGridData &grid, float heightScale, float baseU, bool normalizeCenter = true)
    {
       std::vector<Vertex> verts(grid.nx * grid.nz);
 
       float rMid = normalizeCenter ? 0.5f * float(grid.rMin + grid.rMax) : 0.0f;
       float zMid = normalizeCenter ? 0.5f * float(grid.zMin + grid.zMax) : 0.0f;
-
       auto getPos = [&](int i, int j) -> glm::vec3
       {
          int idx = j * grid.nx + i;
          float x = float(grid.rCoords[i]) - rMid;
          float y = float(grid.zCoords[j]) - zMid;
-         float z = float(grid.values[idx] - grid.uMin) * heightScale;
+         float z = (float(grid.values[idx]) - baseU) * heightScale;
          return { x, y, z };
       };
 

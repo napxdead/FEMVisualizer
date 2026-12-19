@@ -41,13 +41,13 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="FEMData.hpp">
+    <ClInclude Include="src\FEMData.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="QuadMeshGL.hpp">
+    <ClInclude Include="src\QuadMeshGL.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Shader.hpp">
+    <ClInclude Include="src\Shader.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
