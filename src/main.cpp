@@ -13,6 +13,7 @@
 #include "FEMData.hpp"
 #include "QuadMeshGL.hpp"
 #include "Shader.hpp"
+#include "AxesBoxGL.hpp"
 
 const char *VERT_SRC = R"(
 #version 330 core
@@ -78,6 +79,7 @@ struct CameraState
    float yaw = -0.8f;
    float pitch = 0.6f;
    float dist = 2.4f;
+   bool topDown = false;
    bool dragging = false;
    double lastX = 0.0, lastY = 0.0;
 } cam;
@@ -123,7 +125,7 @@ int main()
    });
    glfwSetCursorPosCallback(window, [](GLFWwindow *, double x, double y)
    {
-      if (cam.dragging)
+      if (cam.dragging && !cam.topDown)
       {
          cam.yaw -= float(x - cam.lastX) * 0.008f;
          cam.pitch = std::clamp(cam.pitch + float(y - cam.lastY) * 0.008f, -1.55f, 1.55f);
@@ -157,11 +159,16 @@ int main()
    GLuint shader = createProgram(VERT_SRC, FRAG_SRC);
    QuadMeshGL mesh;
    mesh.init();
+   AxesBoxGL axesBox;
+   axesBox.init();
 
    // Параметры визуализации
    int gridRes = 25;
    int currentLayer = 0;
    float heightScale = 0.6f;
+   bool showBox = true;
+   bool showAxes = true;
+   bool showLabels = true;
    bool showFill = true;
    bool showWireframe = true;
    bool useLighting = true;
@@ -172,6 +179,7 @@ int main()
 
    QuadGridData gridData = model.buildQuadGrid(gridRes, gridRes, currentLayer);
    mesh.update(gridData, heightScale, float(model.globalUMin), float(model.globalUMax));
+   axesBox.update(gridData, heightScale);
    bool dirty = false;
 
    glEnable(GL_DEPTH_TEST);
@@ -199,6 +207,7 @@ int main()
       {
          gridData = model.buildQuadGrid(gridRes, gridRes, currentLayer);
          mesh.update(gridData, heightScale, float(model.globalUMin), float(model.globalUMax));
+         axesBox.update(gridData, heightScale);
          dirty = false;
       }
 
@@ -209,13 +218,28 @@ int main()
       glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
       // Матрицы камеры (ось Z вверх, плоскость XY соответствует (r, z))
-      glm::vec3 eye(
-         cam.dist * std::cos(cam.pitch) * std::cos(cam.yaw),
-         cam.dist * std::cos(cam.pitch) * std::sin(cam.yaw),
-         cam.dist * std::sin(cam.pitch)
-      );
-      glm::mat4 view = glm::lookAt(eye, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
-      glm::mat4 proj = glm::perspective(glm::radians(45.0f), float(w) / std::max(1, h), 0.05f, 50.0f);
+      float aspect = float(w) / std::max(1, h);
+      glm::mat4 view, proj;
+
+      if (cam.topDown)
+      {
+         view = glm::lookAt(glm::vec3(0.0f, 0.0f, 10.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f),
+            glm::vec3(0.0f, 1.0f, 0.0f));
+         float halfH = cam.dist * 0.45f;
+         float halfW = halfH * aspect;
+         proj = glm::ortho(-halfW, halfW, -halfH, halfH, 0.05f, 50.0f);
+      }
+      else
+      {
+         glm::vec3 eye(
+            cam.dist * std::cos(cam.pitch) * std::cos(cam.yaw),
+            cam.dist * std::cos(cam.pitch) * std::sin(cam.yaw),
+            cam.dist * std::sin(cam.pitch)
+         );
+         view = glm::lookAt(eye, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+         proj = glm::perspective(glm::radians(45.0f), aspect, 0.05f, 50.0f);
+      }
       glm::mat4 mvp = proj * view;
 
       glUseProgram(shader);
@@ -240,6 +264,12 @@ int main()
          mesh.drawQuadWireframe();
       }
 
+      axesBox.draw(mvp, showBox, showAxes);
+      if (showAxes && showLabels)
+      {
+         axesBox.drawLabels(mvp, gridData, model.globalUMin, model.globalUMax, cam.topDown);
+      }
+
       // Интерфейс ImGui
       ImGui_ImplOpenGL3_NewFrame();
       ImGui_ImplGlfw_NewFrame();
@@ -253,6 +283,28 @@ int main()
       ImGui::Checkbox("Заливка поверхности", &showFill);
       ImGui::Checkbox("Сетка квадов (ребра)", &showWireframe);
       ImGui::Checkbox("Освещение", &useLighting);
+      ImGui::Checkbox("Габаритный каркас", &showBox);
+      ImGui::Checkbox("Оси координат (r, z, u)", &showAxes);
+
+      if (showAxes)
+      {
+         ImGui::SameLine();
+         ImGui::Checkbox("Подписи", &showLabels);
+      }
+
+      ImGui::Separator();
+      if (ImGui::Button("Сброс камеры (3D)"))
+      {
+         cam.yaw = -0.8f;
+         cam.pitch = 0.6f;
+         cam.dist = 2.4f;
+         cam.topDown = false;
+      }
+      ImGui::SameLine();
+      if (ImGui::Button(cam.topDown ? "Режим: 2D сверху" : "Вид сверху (2D)"))
+      {
+         cam.topDown = !cam.topDown;
+      }
 
       const char *modes[] = { "Тепловая карта (Jet)", "Оттенки серого" };
       int modeIdx = (colorMode == 0) ? 0 : 1;
@@ -279,6 +331,7 @@ int main()
    }
 
    mesh.destroy();
+   axesBox.destroy();
    glDeleteProgram(shader);
    ImGui_ImplOpenGL3_Shutdown();
    ImGui_ImplGlfw_Shutdown();
