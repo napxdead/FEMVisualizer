@@ -12,6 +12,8 @@ class AxesBoxGL
 {
 public:
    GLuint vao = 0, vbo = 0, shader = 0;
+   GLsizei boxVertCount = 0;
+   GLsizei axisVertCount = 0;
    glm::vec3 tipR{ 0 }, tipZ{ 0 }, tipU{ 0 };
 
    void init()
@@ -44,12 +46,14 @@ public:
    {
       float sizeR = float(grid.rMax - grid.rMin);
       float sizeZ = float(grid.zMax - grid.zMin);
+      float maxSide = std::max(sizeR, sizeZ);
 
       float x0 = -0.5f * sizeR, x1 = 0.5f * sizeR;
       float y0 = -0.5f * sizeZ, y1 = 0.5f * sizeZ;
       float z0 = -0.5f * heightScale, z1 = 0.5f * heightScale;
 
-      float pad = 0.14f * std::max(sizeR, sizeZ);
+      float pad = 0.16f * maxSide;
+      float arr = 0.045f * maxSide;
       tipR = { x1 + pad, y0, z0 };
       tipZ = { x0, y1 + pad, z0 };
       tipU = { x0, y0, z1 + pad };
@@ -57,14 +61,14 @@ public:
       struct LineVert { glm::vec3 pos; glm::vec3 color; };
       std::vector<LineVert> verts;
 
-      glm::vec3 boxCol(0.48f, 0.52f, 0.60f);
       auto addLine = [&](glm::vec3 a, glm::vec3 b, glm::vec3 c)
       {
          verts.push_back({ a, c });
          verts.push_back({ b, c });
       };
 
-      // 12 ребер габаритного каркаса (первые 24 вершины)
+      // 1. Габаритный каркас (12 ребер = 24 вершины)
+      glm::vec3 boxCol(0.48f, 0.52f, 0.60f);
       glm::vec3 p000(x0, y0, z0), p100(x1, y0, z0), p110(x1, y1, z0), p010(x0, y1, z0);
       glm::vec3 p001(x0, y0, z1), p101(x1, y0, z1), p111(x1, y1, z1), p011(x0, y1, z1);
 
@@ -77,10 +81,29 @@ public:
       addLine(p000, p001, boxCol); addLine(p100, p101, boxCol);
       addLine(p110, p111, boxCol); addLine(p010, p011, boxCol);
 
-      // 3 оси координат (следующие 6 вершин)
-      addLine(p000, tipR, { 0.95f, 0.30f, 0.30f }); // r - красная
-      addLine(p000, tipZ, { 0.30f, 0.90f, 0.40f }); // z - зеленая
-      addLine(p000, tipU, { 0.35f, 0.65f, 1.00f }); // u - синяя
+      boxVertCount = (GLsizei)verts.size();
+
+      // 2. Оси координат со стрелками
+      glm::vec3 colR(0.95f, 0.32f, 0.32f);
+      glm::vec3 colZ(0.30f, 0.90f, 0.42f);
+      glm::vec3 colU(0.35f, 0.68f, 1.00f);
+
+      // Ось r
+      addLine(p000, tipR, colR);
+      addLine(tipR, tipR + glm::vec3(-arr, 0.4f * arr, 0.0f), colR);
+      addLine(tipR, tipR + glm::vec3(-arr, -0.4f * arr, 0.0f), colR);
+
+      // Ось z
+      addLine(p000, tipZ, colZ);
+      addLine(tipZ, tipZ + glm::vec3(0.4f * arr, -arr, 0.0f), colZ);
+      addLine(tipZ, tipZ + glm::vec3(-0.4f * arr, -arr, 0.0f), colZ);
+
+      // Ось u
+      addLine(p000, tipU, colU);
+      addLine(tipU, tipU + glm::vec3(0.4f * arr, 0.0f, -arr), colU);
+      addLine(tipU, tipU + glm::vec3(-0.4f * arr, 0.0f, -arr), colU);
+
+      axisVertCount = (GLsizei)verts.size() - boxVertCount;
 
       glBindVertexArray(vao);
       glBindBuffer(GL_ARRAY_BUFFER, vbo);
@@ -100,15 +123,15 @@ public:
       glUniformMatrix4fv(glGetUniformLocation(shader, "uMVP"), 1, GL_FALSE, &mvp[0][0]);
       glBindVertexArray(vao);
 
-      if (showBox)
+      if (showBox && boxVertCount > 0)
       {
          glLineWidth(1.0f);
-         glDrawArrays(GL_LINES, 0, 24);
+         glDrawArrays(GL_LINES, 0, boxVertCount);
       }
-      if (showAxes)
+      if (showAxes && axisVertCount > 0)
       {
          glLineWidth(2.0f);
-         glDrawArrays(GL_LINES, 24, 6);
+         glDrawArrays(GL_LINES, boxVertCount, axisVertCount);
       }
       glBindVertexArray(0);
    }
@@ -119,27 +142,33 @@ public:
       ImDrawList *dl = ImGui::GetBackgroundDrawList();
       ImVec2 disp = ImGui::GetIO().DisplaySize;
 
-      auto putLabel = [&](glm::vec3 worldPos, ImU32 col, const char *text)
+      auto putLabel = [&](glm::vec3 worldPos, ImU32 textCol, const char *text)
       {
          glm::vec4 clip = mvp * glm::vec4(worldPos, 1.0f);
          if (clip.w <= 0.001f) return;
          glm::vec3 ndc = glm::vec3(clip) / clip.w;
          if (ndc.z < -1.0f || ndc.z > 1.0f) return;
-         float sx = (ndc.x * 0.5f + 0.5f) * disp.x;
-         float sy = (0.5f - 0.5f * ndc.y) * disp.y;
-         dl->AddText(ImVec2(sx + 4.0f, sy - 8.0f), col, text);
+
+         float sx = (ndc.x * 0.5f + 0.5f) * disp.x + 6.0f;
+         float sy = (0.5f - 0.5f * ndc.y) * disp.y - 10.0f;
+
+         ImVec2 sz = ImGui::CalcTextSize(text);
+         dl->AddRectFilled(ImVec2(sx - 5, sy - 2),
+            ImVec2(sx + sz.x + 5, sy + sz.y + 2),
+            IM_COL32(20, 22, 28, 195), 4.0f);
+         dl->AddText(ImVec2(sx, sy), textCol, text);
       };
 
       char bufR[64], bufZ[64], bufU[64];
-      std::snprintf(bufR, sizeof(bufR), "r [%.2f..%.2f]", grid.rMin, grid.rMax);
-      std::snprintf(bufZ, sizeof(bufZ), "z [%.2f..%.2f]", grid.zMin, grid.zMax);
-      std::snprintf(bufU, sizeof(bufU), "u [%.2f..%.2f]", uMin, uMax);
+      std::snprintf(bufR, sizeof(bufR), "r [%.2f .. %.2f]", grid.rMin, grid.rMax);
+      std::snprintf(bufZ, sizeof(bufZ), "z [%.2f .. %.2f]", grid.zMin, grid.zMax);
+      std::snprintf(bufU, sizeof(bufU), "u(r,z,t) [%.2f .. %.2f]", uMin, uMax);
 
-      putLabel(tipR, IM_COL32(255, 110, 110, 255), bufR);
-      putLabel(tipZ, IM_COL32(110, 245, 130, 255), bufZ);
+      putLabel(tipR, IM_COL32(255, 115, 115, 255), bufR);
+      putLabel(tipZ, IM_COL32(115, 245, 135, 255), bufZ);
       if (!topDown)
       {
-         putLabel(tipU, IM_COL32(120, 185, 255, 255), bufU);
+         putLabel(tipU, IM_COL32(120, 190, 255, 255), bufU);
       }
    }
 

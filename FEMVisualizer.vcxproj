@@ -157,7 +157,7 @@
     <ClCompile Include="src\main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="AxesBoxGL.hpp" />
+    <ClInclude Include="src\AxesBoxGL.hpp" />
     <ClInclude Include="src\FEMData.hpp" />
     <ClInclude Include="src\QuadMeshGL.hpp" />
     <ClInclude Include="src\Shader.hpp" />

@@ -265,17 +265,18 @@ int main()
       }
 
       axesBox.draw(mvp, showBox, showAxes);
-      if (showAxes && showLabels)
-      {
-         axesBox.drawLabels(mvp, gridData, model.globalUMin, model.globalUMax, cam.topDown);
-      }
 
       // Интерфейс ImGui
       ImGui_ImplOpenGL3_NewFrame();
       ImGui_ImplGlfw_NewFrame();
       ImGui::NewFrame();
 
-      ImGui::Begin("Настройки визуализации УМФ");
+      if (showAxes && showLabels)
+      {
+         axesBox.drawLabels(mvp, gridData, model.globalUMin, model.globalUMax, cam.topDown);
+      }
+
+      ImGui::Begin("Настройки визуализации");
       if (ImGui::SliderInt("Сетка квадов (N x N)", &gridRes, 4, 100)) dirty = true;
       if (ImGui::SliderFloat("Масштаб высоты u", &heightScale, 0.0f, 1.5f)) dirty = true;
 
