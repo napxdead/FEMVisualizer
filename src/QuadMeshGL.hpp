@@ -26,18 +26,22 @@ public:
       glGenBuffers(1, &lineEbo);
    }
 
-   void update(const QuadGridData &grid, float heightScale, float baseU, bool normalizeCenter = true)
+   void update(const QuadGridData &grid, float heightScale, float uMin, float uMax, bool normalizeCenter = true)
    {
       std::vector<Vertex> verts(grid.nx * grid.nz);
 
       float rMid = normalizeCenter ? 0.5f * float(grid.rMin + grid.rMax) : 0.0f;
       float zMid = normalizeCenter ? 0.5f * float(grid.zMin + grid.zMax) : 0.0f;
+
+      float uMid = 0.5f * (uMin + uMax);
+      float uSpan = std::max(uMax - uMin, 1e-6f);
+
       auto getPos = [&](int i, int j) -> glm::vec3
       {
          int idx = j * grid.nx + i;
          float x = float(grid.rCoords[i]) - rMid;
          float y = float(grid.zCoords[j]) - zMid;
-         float z = (float(grid.values[idx]) - baseU) * heightScale;
+         float z = ((float(grid.values[idx]) - uMid) / uSpan) * heightScale;
          return { x, y, z };
       };
 

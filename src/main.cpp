@@ -161,7 +161,7 @@ int main()
    // Параметры визуализации
    int gridRes = 25;
    int currentLayer = 0;
-   float heightScale = 0.4f;
+   float heightScale = 0.6f;
    bool showFill = true;
    bool showWireframe = true;
    bool useLighting = true;
@@ -171,7 +171,7 @@ int main()
    double lastTime = glfwGetTime();
 
    QuadGridData gridData = model.buildQuadGrid(gridRes, gridRes, currentLayer);
-   mesh.update(gridData, heightScale, float(model.globalUMin));
+   mesh.update(gridData, heightScale, float(model.globalUMin), float(model.globalUMax));
    bool dirty = false;
 
    glEnable(GL_DEPTH_TEST);
@@ -198,7 +198,7 @@ int main()
       if (dirty)
       {
          gridData = model.buildQuadGrid(gridRes, gridRes, currentLayer);
-         mesh.update(gridData, heightScale, float(model.globalUMin));
+         mesh.update(gridData, heightScale, float(model.globalUMin), float(model.globalUMax));
          dirty = false;
       }
 
@@ -214,7 +214,7 @@ int main()
          cam.dist * std::cos(cam.pitch) * std::sin(cam.yaw),
          cam.dist * std::sin(cam.pitch)
       );
-      glm::mat4 view = glm::lookAt(eye, glm::vec3(0.0f, 0.0f, 0.25f), glm::vec3(0.0f, 0.0f, 1.0f));
+      glm::mat4 view = glm::lookAt(eye, glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 1.0f));
       glm::mat4 proj = glm::perspective(glm::radians(45.0f), float(w) / std::max(1, h), 0.05f, 50.0f);
       glm::mat4 mvp = proj * view;
 
