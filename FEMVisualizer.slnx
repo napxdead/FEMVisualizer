@@ -3,5 +3,8 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+  </Folder>
   <Project Path="FEMVisualizer.vcxproj" Id="d1467558-96c3-455d-9718-7d0c25f87af4" />
 </Solution>
